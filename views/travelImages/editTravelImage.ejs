@@ -64,11 +64,14 @@
             <span class="error text-danger" id="nameError"></span>
 
             <p>Public ID: <span class="text-info fw-bold"><%= travelImage?.public_id %></span></p>
-            <button class="btn btn-primary" type="submit">
+            <div class="d-flex gap-2">
+              <button class="btn btn-primary d-flex gap-2 align-items-center" type="submit">
               <div id="loadingIndicator" class="spinner-border spinner-border-sm text-light" role="status"></div>
               <span>Save</span>
             </button>
+            
             <button onclick="window.location.href = '/cms'" type="button" class="btn btn-secondary">Cancel</button>
+            </div>
           </div>
         </div>
       </div>
