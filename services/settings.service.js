@@ -25,9 +25,7 @@ class SettingsService {
 
     user.preferences = {
       ...user.preferences,
-      dragDropEnabled: {
-        [type]: enabled
-      }
+      dragDropEnabled: Object.assign({}, user.preferences.dragDropEnabled, { [type]: enabled })
     }
 
     await user.save()

@@ -155,7 +155,7 @@ class TravelImageService {
    return { addedCount: addedImages.length }
   }
 
-  async reOrderTravelImages(newOrderIds) {
+  async reorderTravelImages(newOrderIds) {
     const bulkOps = newOrderIds.map((id, index) => ({
       updateOne: { 
         filter: { _id: id }, 
@@ -164,6 +164,7 @@ class TravelImageService {
     }))
     
     const res = await TravelImage.bulkWrite(bulkOps)
+    this.cache.del(this.cacheKey)
     return res
   }
 }

@@ -90,7 +90,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const container = document.querySelector('.wrapper')
     const toggle = document.getElementById('dragDropToggle')
-    const projectDivs = document.querySelectorAll('[data-id]')
+    const projectDivs = container ? container.querySelectorAll('[data-id]') : []
     const bulkActionsBar = document.getElementById("bulkActionsBar")
     const selectedCountSpan = document.getElementById("selectedCount")
     const selectAllBtn = document.getElementById("selectAllBtn")

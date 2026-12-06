@@ -43,8 +43,8 @@
 
         <% if (user.role === 'admin') { %>
           <div class="form-check form-switch my-1">
-            <input class="form-check-input" type="checkbox" id="dragDropToggle" <%= user.preferences?.dragDropEnabled.travelImages !== false ? 'checked' : '' %>>
-            <label class="form-check-label" for="dragDropToggle">
+            <input class="form-check-input" type="checkbox" id="travelDragDropToggle" <%= user.preferences?.dragDropEnabled.travelImages !== false ? 'checked' : '' %>>
+            <label class="form-check-label" for="travelDragDropToggle">
               <i class="bi bi-arrows-move me-1"></i> Reordering
             </label>
           </div>
@@ -53,7 +53,7 @@
 
       <!-- Images Grid -->
       <div 
-        id="<%= user.role === 'admin' ? 'admin-trave-images-container' : 'travel-images-container' %>"
+        id="travelImagesContainer"
         class="row row-cols-2 row-cols-sm-4 row-cols-md-6 g-4"
       >
         <% travelImages.forEach(image => { %>
@@ -83,7 +83,10 @@
   const deleteTravelImagesBtn = document.querySelectorAll("#travelImageDeleteBtn")
   const travelImagesCollapse = document.getElementById('travelImagesCollapse')
   const travelImagesCollapseIcon = document.getElementById('travelImagesCollapseIcon')
-  const travelImagesContainer = document.getElementById('admin-travel-images-container')
+  const travelImagesContainer = document.getElementById('travelImagesContainer')
+  const travelDragDropToggle = document.getElementById('travelDragDropToggle')
+  const currentCountry = '<%= currentCountry %>'
+  const currentUser = <%- JSON.stringify({ role: user.role, dragDropEnabled: user.preferences?.dragDropEnabled }) %>
 
   travelImagesCollapse.addEventListener('hide.bs.collapse', () => {
     travelImagesCollapseIcon.classList.remove('bi-caret-down-fill')
@@ -94,6 +97,71 @@
     travelImagesCollapseIcon.classList.remove('bi-caret-right-fill')
     travelImagesCollapseIcon.classList.add('bi-caret-down-fill')
   })
+
+  const isAdmin = currentUser.role === 'admin'
+  const travelDragEnabled = isAdmin && currentUser.dragDropEnabled?.travelImages !== false && currentCountry === 'all'
+  const travelImageCards = travelImagesContainer
+    ? Array.from(travelImagesContainer.children).filter(child => child.dataset.id)
+    : []
+
+  function updateTravelCursor(enabled) {
+    travelImageCards.forEach(card => {
+      card.style.cursor = enabled ? 'grab' : ''
+    })
+  }
+
+  updateTravelCursor(travelDragEnabled)
+
+  const travelImagesSortable = travelImagesContainer
+    ? new Sortable(travelImagesContainer, {
+        animation: 150,
+        ghostClass: 'sortable-ghost',
+        draggable: '[data-id]',
+        disabled: !travelDragEnabled,
+        onEnd: async (evt) => {
+          if (evt.oldIndex === evt.newIndex) return
+
+          const order = Array.from(evt.from.children)
+            .filter(child => child.dataset.id)
+            .map(child => child.dataset.id)
+
+          try {
+            const response = await api({
+              url: '/v1/travel-images/reorder',
+              method: 'PATCH',
+              data: order,
+            })
+
+            if (response.success)
+              showAlert('success', response.message)
+          } catch (err) {
+            showAlert('danger', err.response?.data?.message || 'Something went wrong. Please try again.')
+          }
+        },
+      })
+    : null
+
+  if (travelDragDropToggle) {
+    travelDragDropToggle.addEventListener('change', async (e) => {
+      const enabled = e.target.checked
+
+      try {
+        const response = await api({
+          url: '/v1/settings/reorder-toggle',
+          method: 'PATCH',
+          data: { type: 'travelImages', enabled },
+        })
+
+        const canDrag = enabled && currentCountry === 'all'
+        travelImagesSortable?.option('disabled', !canDrag)
+        updateTravelCursor(canDrag)
+        showAlert('success', response.message)
+      } catch (err) {
+        e.target.checked = !enabled
+        showAlert('danger', err.response?.data?.message || 'Something went wrong. Please try again.')
+      }
+    })
+  }
 
   deleteTravelImagesBtn.forEach(btn => {
     btn.addEventListener('click', async function(e) {
