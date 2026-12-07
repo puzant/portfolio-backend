@@ -9,20 +9,24 @@ import ProjectController from "#controllers/project.controller.js"
 import SettingsController from "#controllers/settings.controller.js"
 import PublicationController from "#controllers/publication.controller.js"
 import TravelImagesController from '#controllers/travelImage.controller.js'
+import ContentBlockController from '#controllers/contentBlock.controller.js'
 
 import ProjectService from "#services/project.service.js"
 import SettingsService from "#services/settings.service.js"
 import PublicationService from "#services/publication.service.js"
 import TravelImageService from '#services/travelImage.service.js'
+import ContentBlockService from '#services/contentBlock.service.js'
 
 const router = express.Router()
 
 const projectService = new ProjectService(cache)
 const publicationService = new PublicationService(cache)
 const travelImageService = new TravelImageService(cache)
+const contentBlockService = new ContentBlockService()
 const settingsService = new SettingsService()
 
 const cmsController = new CMSController(projectService, publicationService, travelImageService)
+const contentBlockController = new ContentBlockController(contentBlockService)
 const projectController = new ProjectController(projectService)
 const settingsController = new SettingsController(settingsService)
 const publicationController = new PublicationController(publicationService)
@@ -45,5 +49,7 @@ router.get('/forgot-password', authController.renderForgotPassword)
 router.get('/set-new-password', authController.renderSetNewPassword)
 
 router.get('/settings', authMiddleware, restrictTo('admin'), settingsController.renderSettings)
+
+router.get('/content', authMiddleware, restrictTo('admin'), contentBlockController.renderContentBlocksPage)
 
 export default router

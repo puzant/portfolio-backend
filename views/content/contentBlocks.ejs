@@ -1,0 +1,158 @@
+<div class="p-2 p-lg-4 my-2" id="contentBlocksSection">
+  <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+    <h3 class="mb-0">Site Content (<%= contentBlocks.length %>)</h3>
+    <a href="/cms" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back to CMS
+    </a>
+  </div>
+
+  <% if (user.role === 'admin') { %>
+    <form id="addContentBlockForm" class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-body p-4">
+        <h5 class="mb-3">Add content block</h5>
+
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label small text-muted mb-1" for="newContentLabel">Name</label>
+            <input class="form-control" id="newContentLabel" placeholder="Home hero title" autocomplete="off">
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label small text-muted mb-1" for="newContentKey">Key</label>
+            <input class="form-control font-monospace" id="newContentKey" placeholder="home.hero.title" autocomplete="off">
+            <div class="form-text">
+              Auto-generated from the name. Use this exact value as <code>data-cms-key</code> on the site.
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label small text-muted mb-1" for="newContentValue">Value</label>
+            <input class="form-control" id="newContentValue" placeholder="Text shown on the site" autocomplete="off">
+          </div>
+          <div class="col-12 d-flex justify-content-end">
+            <button class="btn btn-primary" type="submit">
+              <i class="bi bi-plus-lg me-1"></i>Add block
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  <% } %>
+
+  <% if (contentBlocks.length === 0) { %>
+    <div class="alert alert-light" role="alert">
+      There are no content blocks yet!
+    </div>
+  <% } else { %>
+    <div class="d-flex flex-column gap-3">
+      <% contentBlocks.forEach(block => { %>
+        <div class="card border-0 shadow-sm rounded-4" data-block-key="<%= block.key %>">
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+              <div>
+                <% if (block.label) { %>
+                  <div class="fw-semibold"><%= block.label %></div>
+                <% } %>
+                <code class="small text-muted"><%= block.key %></code>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary copy-key-btn" data-key="<%= block.key %>" aria-label="Copy key">
+                <i class="bi bi-clipboard"></i>
+              </button>
+            </div>
+
+            <% if (user.role === 'admin') { %>
+              <div class="row g-2 align-items-end">
+                <div class="col-12 col-md">
+                  <label class="form-label small text-muted mb-1">Value</label>
+                  <textarea class="form-control" rows="2" data-value-input><%= block.value %></textarea>
+                </div>
+                <div class="col-12 col-md-auto">
+                  <button type="button" class="btn btn-primary w-100 save-block-btn" data-key="<%= block.key %>">Save</button>
+                </div>
+              </div>
+            <% } else { %>
+              <p class="mb-0"><%= block.value %></p>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<script>
+  function slugifyKey(value) {
+    return value
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s._-]/g, '')
+      .replace(/\s+/g, '.')
+      .replace(/\.{2,}/g, '.')
+      .replace(/^\.+|\.+$/g, '')
+  }
+
+  const addContentBlockForm = document.getElementById('addContentBlockForm')
+  const newContentLabel = document.getElementById('newContentLabel')
+  const newContentKey = document.getElementById('newContentKey')
+  const newContentValue = document.getElementById('newContentValue')
+
+  let contentKeyEdited = false
+
+  if (newContentKey) {
+    newContentKey.addEventListener('input', () => { contentKeyEdited = true })
+  }
+
+  if (newContentLabel) {
+    newContentLabel.addEventListener('input', () => {
+      if (contentKeyEdited) return
+      newContentKey.value = slugifyKey(newContentLabel.value)
+    })
+  }
+
+  async function saveContentBlock(key, value, label) {
+    const response = await api({
+      url: `/v1/content/${encodeURIComponent(key)}`,
+      method: 'PUT',
+      data: { value, ...(label !== undefined ? { label } : {}) },
+    })
+    showAlert('success', response.message)
+    return response
+  }
+
+  if (addContentBlockForm) {
+    addContentBlockForm.addEventListener('submit', async (e) => {
+      e.preventDefault()
+
+      const label = newContentLabel.value.trim()
+      const key = newContentKey.value.trim() || slugifyKey(label)
+
+      if (!key) return showAlert('danger', 'Please enter a name or key')
+
+      try {
+        await saveContentBlock(key, newContentValue.value, label)
+        setTimeout(() => location.reload(), 800)
+      } catch (err) {
+        showAlert('danger', err.response?.data?.message || 'Something went wrong. Please try again.')
+      }
+    })
+  }
+
+  document.querySelectorAll('.save-block-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const key = btn.dataset.key
+      const card = btn.closest('[data-block-key]')
+      const value = card.querySelector('[data-value-input]').value
+
+      try {
+        await saveContentBlock(key, value)
+      } catch (err) {
+        showAlert('danger', err.response?.data?.message || 'Something went wrong. Please try again.')
+      }
+    })
+  })
+
+  document.querySelectorAll('.copy-key-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(btn.dataset.key)
+      showAlert('success', 'Key copied')
+    })
+  })
+</script>

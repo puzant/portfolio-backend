@@ -18,6 +18,7 @@ import settingsRoute from './routes/settings.route.js'
 import caseStudies from './routes/caseStudies.route.js'
 import publicationsRoute from './routes/publications.route.js'
 import travelImagesRoute from './routes/travelImages.route.js'
+import contentBlocksRoute from './routes/contentBlocks.route.js'
 import renderRoutes from './routes/render.route.js'
 
 import errorHandler from './middlewares/error.middleware.js'
@@ -59,6 +60,7 @@ app.use('/v1/publications', publicationsRoute)
 app.use('/v1/case-studies', caseStudies)
 app.use('/v1/projects', projectsRoute)
 app.use('/v1/travel-images', travelImagesRoute)
+app.use('/v1/content', contentBlocksRoute)
 app.use('/v1/auth', authRoute)
 app.use('/v1/settings', settingsRoute)
 

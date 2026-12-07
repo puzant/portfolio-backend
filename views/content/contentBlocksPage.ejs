@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include('../partials/_head') %>
+<body class="bg-light">
+  <%- include('../partials/_navigation') %>
+
+  <div class="position-fixed top-0 end-0 p-3" style="z-index: 1050;" id="alertContainer"></div>
+
+  <div class="container-fluid">
+    <script src="/js/alert.js"></script>
+    <%- include('./contentBlocks', { contentBlocks, user }) %>
+  </div>
+</body>
+</html>
